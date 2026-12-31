@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🧪 كيمياء أولى ثانوي كاملة</title>
+<style>
+  *{margin:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#02040d;
+            font-family:Arial;color:#fff}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;
+         touch-action:none}
+  #subtitle{position:fixed;bottom:78px;left:10px;right:10px;z-index:2;
+         background:rgba(0,18,35,.95);
+         border:1px solid rgba(0,229,255,.65);border-radius:14px;
+         padding:8px 13px;box-shadow:0 0 24px rgba(0,229,255,.3)}
+  #stageTitle{font-size:17px;font-weight:bold;color:#00e5ff}
+  #text{font-size:15.5px;line-height:1.6;color:#fff;
+        height:80px;overflow-y:auto}
+  #cursor{color:#ffd60a;font-weight:bold}
+  #bar{position:fixed;top:8px;left:10px;right:10px;z-index:2;
+       display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .box{background:rgba(35,10,70,.92);
+       border:1px solid rgba(180,120,255,.65);border-radius:20px;
+       padding:6px 12px;font-weight:bold;font-size:13.5px}
+  #chemBtn{cursor:pointer;color:#fff;font-weight:bold;font-size:15px;
+       border:none;border-radius:20px;padding:9px 16px;
+       background:linear-gradient(45deg,#00c853,#00e5ff);
+       box-shadow:0 0 20px rgba(0,229,255,.75)}
+  /* أيقونة التكافؤ فوق الجدول */
+  #configBox{position:fixed;left:50%;top:54px;z-index:2;
+       transform:translateX(-50%);white-space:nowrap;
+       background:rgba(35,10,70,.94);
+       border:1px solid rgba(255,214,10,.75);border-radius:20px;
+       padding:7px 16px;font-weight:bold;font-size:14.5px;color:#ffe98a;
+       box-shadow:0 0 18px rgba(255,214,10,.35)}
+  .btn{position:fixed;bottom:14px;z-index:3;height:52px;cursor:pointer;
+       border-radius:16px;color:#fff;font-weight:bold;font-size:15px;
+       border:1px solid rgba(0,229,255,.6);
+       background:rgba(0,30,50,.94);padding:0 15px}
+  #playBtn{right:12px;background:linear-gradient(45deg,#7b2ff7,#00e5ff);
+       border:none;box-shadow:0 0 20px rgba(0,229,255,.7)}
+  #musicBtn{left:12px;width:52px;padding:0;font-size:21px}
+  #voiceBtn{left:72px}
+  #nextBtn{left:182px}
+  #prevBtn{left:250px}
+</style>
+</head>
+<body>
+<canvas id="sim"></canvas>
+
+<div id="bar">
+  <button id="chemBtn" onclick="play()">🧪 كيمياء أولى ثانوي كاملة</button>
+  <div class="box">🔢 <span id="count">0</span> / 118</div>
+</div>
+
+<div id="configBox">التوزيع الإلكتروني: -</div>
+
+<div id="subtitle">
+  <div id="stageTitle">⚛️ بنية الذرة والجدول الدوري</div>
+  <div id="text"><span id="typed">سندرس لكل عنصر: العدد الذري، التوزيع الإلكتروني على الطبقات، إلكترونات التكافؤ، الأيون الذي يكونه، ونوع الرابطة. اضغط على أيقونة كيمياء أولى ثانوي كاملة في الأعلى.</span><span id="cursor">▌</span></div>
+</div>
+
+<button class="btn" id="musicBtn" onclick="toggleMusic()">🎵</button>
+<button class="btn" id="voiceBtn" onclick="toggleVoice()">🔊 الصوت</button>
+<button class="btn" id="nextBtn" onclick="jump(1)">⏭️</button>
+<button class="btn" id="prevBtn" onclick="jump(-1)">⏮️</button>
+<button class="btn" id="playBtn" onclick="play()">▶️ ابدأ</button>
+
+<script>
+const c=document.getElementById("sim"),ctx=c.getContext("2d");
+let W,H;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight;}
+addEventListener("resize",resize);resize();
+
+const raw=
+"H|الهيدروجين|أخف عنصر ووقود النجوم|غاز|1,1;"+
+"He|الهيليوم|غاز البالونات والمناطيد|غاز نبيل|18,1;"+
+"Li|الليثيوم|يستعمل في بطاريات الهواتف|فلز قلوي|1,2;"+
+"Be|البيريليوم|فلز خفيف وقوي|فلز قلوي ترابي|2,2;"+
+"B|البورون|يستعمل في قضبان التحكم في المفاعلات|شبه فلز|13,2;"+
+"C|الكربون|أساس الحياة والماس والفحم|لافلز|14,2;"+
+"N|النيتروجين|أكثر غاز في الهواء|غاز|15,2;"+
+"O|الأكسجين|الغاز الذي نتنفسه|غاز|16,2;"+
+"F|الفلور|أقوى عنصر في التفاعل|هالوجين|17,2;"+
+"Ne|النيون|يستعمل في الإضاءة الملونة|غاز نبيل|18,2;"+
+"Na|الصوديوم|موجود في ملح الطعام|فلز قلوي|1,3;"+
+"Mg|المغنيسيوم|مهم للعظام والعضلات|فلز قلوي ترابي|2,3;"+
+"Al|الألومنيوم|فلز خفيف لصنع الطائرات والعلب|فلز|13,3;"+
+"Si|السيليكون|أساس الشرائح الإلكترونية|شبه فلز|14,3;"+
+"P|الفوسفور|مهم للعظام والحمض النووي|لافلز|15,3;"+
+"S|الكبريت|رائحته تشبه البيض الفاسد|لافلز|16,3;"+
+"Cl|الكلور|يستعمل لتعقيم الماء|هالوجين|17,3;"+
+"Ar|الأرغون|غاز خامل في الهواء|غاز نبيل|18,3;"+
+"K|البوتاسيوم|مهم للقلب والأعصاب|فلز قلوي|1,4;"+
+"Ca|الكالسيوم|يبني العظام والأسنان|فلز قلوي ترابي|2,4;"+
+"Sc|السكانديوم|فلز نادر وخفيف|فلز انتقالي|3,4;"+
+"Ti|التيتانيوم|قوي جدا ولا يصدأ|فلز انتقالي|4,4;"+
+"V|الفاناديوم|يقوي الفولاذ|فلز انتقالي|5,4;"+
+"Cr|الكروم|يعطي اللمعان للفولاذ المقاوم للصدأ|فلز انتقالي|6,4;"+
+"Mn|المنغنيز|مهم لصنع الفولاذ|فلز انتقالي|7,4;"+
+"Fe|الحديد|أهم فلز في البناء ودم الإنسان|فلز انتقالي|8,4;"+
+"Co|الكوبالت|يستعمل في البطاريات والمغناطيس|فلز انتقالي|9,4;"+
+"Ni|النيكل|يستعمل في العملات والبطاريات|فلز انتقالي|10,4;"+
+"Cu|النحاس|أفضل موصل للكهرباء في الأسلاك|فلز انتقالي|11,4;"+
+"Zn|الزنك|يحمي الحديد من الصدأ|فلز انتقالي|12,4;"+
+"Ga|الغاليوم|ينصهر في حرارة اليد|فلز|13,4;"+
+"Ge|الجرمانيوم|يستعمل في الإلكترونيات|شبه فلز|14,4;"+
+"As|الزرنيخ|عنصر سام معروف منذ القدم|شبه فلز|15,4;"+
+"Se|السيلينيوم|مهم بكميات صغيرة للجسم|لافلز|16,4;"+
+"Br|البروم|سائل أحمر داكن|هالوجين|17,4;"+
+"Kr|الكريبتون|غاز نبيل يستعمل في المصابيح|غاز نبيل|18,4;"+
+"Rb|الروبيديوم|فلز شديد التفاعل|فلز قلوي|1,5;"+
+"Sr|السترونتيوم|يعطي اللون الأحمر للألعاب النارية|فلز قلوي ترابي|2,5;"+
+"Y|الإيتريوم|يستعمل في الشاشات والليزر|فلز انتقالي|3,5;"+
+"Zr|الزركونيوم|يستعمل في المفاعلات النووية|فلز انتقالي|4,5;"+
+"Nb|النيوبيوم|يستعمل في المغناطيسات القوية|فلز انتقالي|5,5;"+
+"Mo|الموليبدينوم|يقوي الفولاذ في الحرارة العالية|فلز انتقالي|6,5;"+
+"Tc|التكنيشيوم|أول عنصر صنع في المختبر|فلز انتقالي|7,5;"+
+"Ru|الروثينيوم|فلز نادر وثمين|فلز انتقالي|8,5;"+
+"Rh|الروديوم|من أغلى الفلزات في العالم|فلز انتقالي|9,5;"+
+"Pd|البلاديوم|يمتص الهيدروجين بقوة|فلز انتقالي|10,5;"+
+"Ag|الفضة|أفضل موصل للكهرباء على الإطلاق|فلز انتقالي|11,5;"+
+"Cd|الكادميوم|يستعمل أيضا في قضبان التحكم|فلز انتقالي|12,5;"+
+"In|الإنديوم|يستعمل في شاشات اللمس|فلز|13,5;"+
+"Sn|القصدير|يستعمل في لحام الإلكترونيات|فلز|14,5;"+
+"Sb|الأنتيمون|استعمله القدماء في الكحل|شبه فلز|15,5;"+
+"Te|التيلوريوم|نادر ويستعمل في الألواح الشمسية|شبه فلز|16,5;"+
+"I|اليود|مهم للغدة الدرقية|هالوجين|17,5;"+
+"Xe|الزينون|يستعمل في محركات المركبات الفضائية|غاز نبيل|18,5;"+
+"Cs|السيزيوم|يستعمل في الساعات الذرية|فلز قلوي|1,6;"+
+"Ba|الباريوم|يعطي اللون الأخضر للألعاب النارية|فلز قلوي ترابي|2,6;"+
+"La|اللانثانوم|أول اللانثانيدات|لانثانيد|3,9;"+
+"Ce|السيريوم|يستعمل في ولاعات النار|لانثانيد|4,9;"+
+"Pr|البراسيوديميوم|يستعمل في المغناطيسات|لانثانيد|5,9;"+
+"Nd|النيوديميوم|أقوى مغناطيس دائم|لانثانيد|6,9;"+
+"Pm|البروميثيوم|عنصر مشع نادر|لانثانيد|7,9;"+
+"Sm|الساماريوم|يستعمل في مغناطيسات السماعات|لانثانيد|8,9;"+
+"Eu|اليوروبيوم|يعطي اللون الأحمر للشاشات|لانثانيد|9,9;"+
+"Gd|الغادولينيوم|يستعمل في التصوير بالرنين المغناطيسي|لانثانيد|10,9;"+
+"Tb|التربيوم|يستعمل في الإضاءة الخضراء|لانثانيد|11,9;"+
+"Dy|الديسبروسيوم|يستعمل في محركات السيارات الكهربائية|لانثانيد|12,9;"+
+"Ho|الهولميوم|أقوى عنصر مغناطيسيا|لانثانيد|13,9;"+
+"Er|الإربيوم|يستعمل في ألياف الإنترنت|لانثانيد|14,9;"+
+"Tm|الثوليوم|من أندر اللانثانيدات|لانثانيد|15,9;"+
+"Yb|الإيتربيوم|يستعمل في الساعات الذرية الدقيقة|لانثانيد|16,9;"+
+"Lu|اللوتيتيوم|آخر اللانثانيدات|لانثانيد|17,9;"+
+"Hf|الهافنيوم|يمتص النيوترونات في المفاعلات|فلز انتقالي|4,6;"+
+"Ta|التنتالوم|يستعمل في الهواتف والطب|فلز انتقالي|5,6;"+
+"W|التنغستن|أعلى فلز في درجة الانصهار|فلز انتقالي|6,6;"+
+"Re|الرينيوم|يستعمل في محركات الطائرات|فلز انتقالي|7,6;"+
+"Os|الأوزميوم|أكثف عنصر طبيعي|فلز انتقالي|8,6;"+
+"Ir|الإيريديوم|جاء من كويكب قضى على الديناصورات|فلز انتقالي|9,6;"+
+"Pt|البلاتين|فلز ثمين لا يصدأ|فلز انتقالي|10,6;"+
+"Au|الذهب|الفلز الثمين المشهور منذ القدم|فلز انتقالي|11,6;"+
+"Hg|الزئبق|الفلز الوحيد السائل في حرارة الغرفة|فلز انتقالي|12,6;"+
+"Tl|الثاليوم|عنصر شديد السمية|فلز|13,6;"+
+"Pb|الرصاص|ثقيل ويحمي من الإشعاع|فلز|14,6;"+
+"Bi|البزموت|بلوراته ملونة وجميلة|فلز|15,6;"+
+"Po|البولونيوم|اكتشفته ماري كوري وهو مشع جدا|شبه فلز|16,6;"+
+"At|الأستاتين|من أندر العناصر على الأرض|هالوجين|17,6;"+
+"Rn|الرادون|غاز مشع يخرج من الصخور|غاز نبيل|18,6;"+
+"Fr|الفرانسيوم|أندر عنصر طبيعي تقريبا|فلز قلوي|1,7;"+
+"Ra|الراديوم|اكتشفته ماري كوري وهو مشع|فلز قلوي ترابي|2,7;"+
+"Ac|الأكتينيوم|أول الأكتينيدات وهو مشع|أكتينيد|3,10;"+
+"Th|الثوريوم|وقود نووي محتمل للمستقبل|أكتينيد|4,10;"+
+"Pa|البروتكتينيوم|عنصر مشع نادر|أكتينيد|5,10;"+
+"U|اليورانيوم|وقود المفاعلات والقنابل النووية|أكتينيد|6,10;"+
+"Np|النبتونيوم|سمي على اسم كوكب نبتون|أكتينيد|7,10;"+
+"Pu|البلوتونيوم|يستعمل في الأسلحة والمركبات الفضائية|أكتينيد|8,10;"+
+"Am|الأمريسيوم|موجود في أجهزة كشف الدخان|أكتينيد|9,10;"+
+"Cm|الكوريوم|سمي على اسم ماري وبيير كوري|أكتينيد|10,10;"+
+"Bk|البركيليوم|صنع في مدينة بيركلي|أكتينيد|11,10;"+
+"Cf|الكاليفورنيوم|مصدر قوي للنيوترونات|أكتينيد|12,10;"+
+"Es|الآينشتاينيوم|سمي على اسم آينشتاين|أكتينيد|13,10;"+
+"Fm|الفيرميوم|سمي على اسم إنريكو فيرمي|أكتينيد|14,10;"+
+"Md|المندليفيوم|سمي على اسم مندليف أبو الجدول الدوري|أكتينيد|15,10;"+
+"No|النوبليوم|سمي على اسم ألفرد نوبل|أكتينيد|16,10;"+
+"Lr|اللورنسيوم|آخر الأكتينيدات|أكتينيد|17,10;"+
+"Rf|الرذرفورديوم|سمي على اسم رذرفورد|فلز انتقالي|4,7;"+
+"Db|الدوبنيوم|عنصر صنع في المختبر|فلز انتقالي|5,7;"+
+"Sg|السيبورغيوم|سمي على اسم غلين سيبورغ|فلز انتقالي|6,7;"+
+"Bh|البوريوم|سمي على اسم نيلز بور|فلز انتقالي|7,7;"+
+"Hs|الهاسيوم|عنصر ثقيل صنع في المختبر|فلز انتقالي|8,7;"+
+"Mt|الميتنريوم|سمي على اسم ليز مايتنر|فلز انتقالي|9,7;"+
+"Ds|الدارمشتاتيوم|سمي على اسم مدينة دارمشتات|فلز انتقالي|10,7;"+
+"Rg|الرونتغينيوم|سمي على اسم مكتشف الأشعة السينية|فلز انتقالي|11,7;"+
+"Cn|الكوبرنيسيوم|سمي على اسم كوبرنيكوس|فلز انتقالي|12,7;"+
+"Nh|النيهونيوم|أول عنصر اكتشف في اليابان|فلز|13,7;"+
+"Fl|الفيروفيوم|عنصر ثقيل جدا|فلز|14,7;"+
+"Mc|الموسكوفيوم|سمي على اسم موسكو|فلز|15,7;"+
+"Lv|الليفرموريوم|عنصر ثقيل صنع في المختبر|فلز|16,7;"+
+"Ts|التينيسين|أثقل هالوجين|هالوجين|17,7;"+
+"Og|الأوغانيسون|آخر عنصر معروف|غاز نبيل|18,7";
+
+const elements=raw.split(";").map((s,i)=>{
+  const p=s.split("|"),pos=p[4].split(",");
+  return {n:i+1,sym:p[0],name:p[1],fact:p[2],group:p[3],
+          col:+pos[0],row:+pos[1]};
+});
+const colors={
+ "غاز":"#00e5ff","غاز نبيل":"#b388ff","فلز قلوي":"#ff5ce1",
+ "فلز قلوي ترابي":"#ff8c00","شبه فلز":"#8affd1","لافلز":"#39ff6a",
+ "هالوجين":"#ffd60a","فلز":"#4da3ff","فلز انتقالي":"#ff7a59",
+ "لانثانيد":"#ff6b9d","أكتينيد":"#c44dff"
+};
+const gases=["H","He","N","O","F","Ne","Cl","Ar","Kr","Xe","Rn"];
+const liquids=["Br","Hg"];
+
+function shellsOf(z){
+  const caps=[2,8,8,18,18,32,32];
+  let rest=z,out=[];
+  for(let i=0;i<caps.length&&rest>0;i++){
+    let take=Math.min(caps[i],rest);
+    if(z>20&&i===2)take=Math.min(8,rest);
+    out.push(take);rest-=take;
+  }
+  if(rest>0)out[out.length-1]+=rest;
+  return out;
+}
+const shellNames=["K","L","M","N","O","P","Q"];
+function configText(z){
+  return shellsOf(z).map((v,i)=>"("+shellNames[i]+")"+v).join(" ");
+}
+function valenceOf(e){
+  const sh=shellsOf(e.n);
+  return sh[sh.length-1];
+}
+function ionLesson(e){
+  if(e.group==="غاز نبيل")
+    return "طبقته الخارجية ممتلئة، لذلك هو مستقر ولا يكون أيونات عادة، وهذا هو سر خمول الغازات النبيلة وقاعدة الثمانية.";
+  if(e.col===1&&e.n>1)
+    return "عنده إلكترون تكافؤ واحد، فيفقده بسهولة ويكون كاتيونا شحنته زائد واحد. وكلما نزلنا في المجموعة زادت سهولة فقدان الإلكترون وزاد التفاعل.";
+  if(e.col===2)
+    return "عنده إلكترونا تكافؤ، فيفقدهما ويكون كاتيونا شحنته زائد اثنين، ليصل إلى توزيع الغاز النبيل الذي قبله.";
+  if(e.col===13)
+    return "عنده ثلاثة إلكترونات تكافؤ، فيفقدها غالبا ويكون كاتيونا شحنته زائد ثلاثة.";
+  if(e.col===17)
+    return "عنده سبعة إلكترونات تكافؤ، فينقصه إلكترون واحد فقط ليكمل الثمانية، لذلك يكتسب إلكترونا ويكون أنيونا شحنته ناقص واحد، وكهروسلبية الهالوجينات كبيرة.";
+  if(e.col===16)
+    return "عنده ستة إلكترونات تكافؤ، فيكتسب إلكترونين غالبا ويكون أنيونا شحنته ناقص اثنين، أو يشارك بهما في روابط تساهمية.";
+  if(e.col===15)
+    return "عنده خمسة إلكترونات تكافؤ، فيميل إلى مشاركة ثلاثة إلكترونات في روابط تساهمية، أو اكتساب ثلاثة ليكون أنيونا.";
+  if(e.col===14)
+    return "عنده أربعة إلكترونات تكافؤ، فلا يفقدها ولا يكتسب أربعة بسهولة، بل يشارك بها في أربع روابط تساهمية.";
+  if(e.group==="فلز انتقالي"||e.group==="لانثانيد"||e.group==="أكتينيد")
+    return "هذا العنصر انتقالي، إلكترونات التكافؤ عنده موزعة على طبقتين، لذلك يكون أيونات بشحنات متعددة، ومركباته غالبا ملونة، ويستعمل محفزا في التفاعلات.";
+  return "إلكترونات التكافؤ هي التي تحدد تفاعلاته الكيميائية، لأن الذرة تسعى دائما إلى ملء طبقتها الخارجية بثمانية إلكترونات.";
+}
+function bondLesson(e){
+  if(e.group==="غاز نبيل")return "لا يكون روابط عادة لاستقراره.";
+  if(["فلز قلوي","فلز قلوي ترابي","فلز","فلز انتقالي","لانثانيد","أكتينيد"].includes(e.group))
+    return "مع اللافلزات يكون روابط أيونية بفقدان الإلكترونات، وبين ذراته تكون رابطة فلزية تفسر التوصيل واللمعان وقابلية الطرق.";
+  return "مع اللافلزات مثله يكون روابط تساهمية بمشاركة الإلكترونات، ومع الفلزات قد يكتسب إلكترونات ويكون رابطة أيونية.";
+}
+function lesson(e){
+  const period=e.row>7?(e.row===9?6:7):e.row;
+  const state=gases.includes(e.sym)?"غازية":
+              liquids.includes(e.sym)?"سائلة":"صلبة";
+  return "العنصر رقم "+e.n+" هو "+e.name+
+   "، رمزه "+e.sym+"، وعدده الذري زد يساوي "+e.n+
+   "، أي أن نواته فيها "+e.n+" بروتونا، والذرة المتعادلة فيها "+
+   e.n+" إلكترونا. التوزيع الإلكتروني على الطبقات هو: "+
+   configText(e.n)+
+   ". عدد الطبقات هو "+shellsOf(e.n).length+
+   "، لذلك هو في الدورة "+period+
+   "، وإلكترونات التكافؤ في الطبقة الخارجية عددها "+
+   valenceOf(e)+"، لذلك هو في المجموعة "+e.col+
+   "، وعائلة "+e.group+
+   ". حالته الفيزيائية في درجة حرارة الغرفة: "+state+
+   ". "+ionLesson(e)+" "+bondLesson(e)+
+   " تذكر القاعدة: في الدورة الواحدة من اليسار إلى اليمين يصغر نصف قطر الذرة وتكبر الكهروسلبية، وفي المجموعة الواحدة من الأعلى إلى الأسفل يكبر نصف القطر. أهم ما يعرف به "+e.name+": "+e.fact+
+   ". انتهى "+e.name+"، وننتقل إلى العنصر الذي بعده.";
+}
+
+let time=0,lastFrame=0,index=-1,stageT=0,playing=false;
+let particles=[],voiceOn=true,typeTimer=null;
+let audio,master,musicOn=false,musicTimer=null,step=0;
+let DUR=24000;
+
+function speak(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  const ar=speechSynthesis.getVoices()
+    .find(v=>v.lang&&v.lang.toLowerCase().startsWith("ar"));
+  if(ar)u.voice=ar;
+  u.lang="ar-SA";u.rate=0.92;u.pitch=0.95;u.volume=1;
+  speechSynthesis.speak(u);
+}
+function toggleVoice(){
+  voiceOn=!voiceOn;
+  document.getElementById("voiceBtn").textContent=
+    voiceOn?"🔊 الصوت":"🔇 الصوت";
+  if(!voiceOn&&"speechSynthesis" in window)speechSynthesis.cancel();
+  else if(index>=0)show(index);
+}
+if("speechSynthesis" in window){
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+}
+function typeText(text){
+  clearInterval(typeTimer);
+  const el=document.getElementById("typed");
+  const box=document.getElementById("text");
+  el.textContent="";box.scrollTop=0;
+  let i=0;
+  const speed=Math.max(14,(DUR-3000)/text.length);
+  typeTimer=setInterval(()=>{
+    i+=2;el.textContent=text.slice(0,i);
+    box.scrollTop=box.scrollHeight;
+    if(i>=text.length)clearInterval(typeTimer);
+  },speed);
+}
+function show(i){
+  if(i>=elements.length){
+    playing=false;index=elements.length-1;
+    document.getElementById("stageTitle").textContent="✅ انتهينا: 118 عنصرا";
+    const end="انتهينا من العناصر كلها: التوزيع الإلكتروني، إلكترونات التكافؤ، الأيونات، والروابط. بالتوفيق في دراستك.";
+    DUR=13000;typeText(end);speak(end);
+    document.getElementById("playBtn").textContent="↻ من جديد";
+    document.getElementById("count").textContent=118;
+    return;
+  }
+  index=Math.max(0,i);stageT=0;
+  const e=elements[index],text=lesson(e);
+  DUR=Math.max(21000,text.length*58);
+  document.getElementById("count").textContent=e.n;
+  document.getElementById("configBox").textContent=
+    "⚛️ "+e.sym+" : "+configText(e.n)+" | التكافؤ: "+valenceOf(e);
+  document.getElementById("stageTitle").textContent=
+    e.n+" ⚛️ "+e.name+" ("+e.sym+") - "+e.group;
+  typeText(text);speak(text);
+  const p=cellPos(e);
+  burst(p.x,p.y,colors[e.group]||"#fff",16);
+}
+function play(){
+  playing=true;
+  document.getElementById("playBtn").textContent="⏸️ جار الشرح";
+  if(!musicOn)toggleMusic();
+  show(0);
+}
+function jump(d){
+  playing=true;
+  document.getElementById("playBtn").textContent="⏸️ جار الشرح";
+  show(index+d);
+}
+c.addEventListener("pointerdown",e=>{
+  for(const el of elements){
+    const p=cellPos(el);
+    if(Math.abs(e.clientX-p.x)<p.s/2&&Math.abs(e.clientY-p.y)<p.s/2){
+      playing=true;show(el.n-1);return;
+    }
+  }
+});
+
+function ac(){
+  if(!audio){
+    audio=new(window.AudioContext||window.webkitAudioContext)();
+    master=audio.createGain();master.gain.value=0.7;
+    const delay=audio.createDelay();delay.delayTime.value=0.28;
+    const fb=audio.createGain();fb.gain.value=0.45;
+    const wet=audio.createGain();wet.gain.value=0.28;
+    master.connect(audio.destination);
+    master.connect(delay);delay.connect(fb);fb.connect(delay);
+    delay.connect(wet);wet.connect(audio.destination);
+  }
+  if(audio.state==="suspended")audio.resume();
+  return audio;
+}
+function synth(freq,dur,vol,type){
+  const a=ac(),t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  const f=a.createBiquadFilter();
+  f.type="lowpass";
+  f.frequency.setValueAtTime(3200,t);
+  f.frequency.exponentialRampToValueAtTime(500,t+dur);
+  o.type=type||"sawtooth";o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(f).connect(g).connect(master);
+  o.start();o.stop(t+dur+0.03);
+}
+function bass(freq){
+  const a=ac(),t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  o.type="sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0.2,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.34);
+  o.connect(g).connect(master);o.start();o.stop(t+0.38);
+}
+const arp=[220,261.63,329.63,440,523.25,440,659.25,523.25,
+           196,246.94,293.66,392,493.88,392,587.33,493.88];
+const bassLine=[55,55,65.41,55,49,49,73.42,82.41];
+function musicStep(){
+  synth(arp[step%16]*2,0.24,0.026,"sawtooth");
+  if(step%2===0)bass(bassLine[(step/2)%8]);
+  step++;
+}
+function toggleMusic(){
+  musicOn=!musicOn;
+  document.getElementById("musicBtn").textContent=musicOn?"🔇":"🎵";
+  clearInterval(musicTimer);
+  if(musicOn){ac();musicStep();musicTimer=setInterval(musicStep,195);}
+}
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++)particles.push({
+    x,y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,
+    r:2+Math.random()*4,color,life:34});
+  if(particles.length>180)particles.splice(0,particles.length-180);
+}
+function tableGeom(){
+  const top=100,tableH=H*0.3; // الجدول هبط باش الأيقونة تبقى فوقو
+  const s=Math.min((W-14)/18,tableH/10);
+  return {s,ox:(W-s*18)/2,oy:top};
+}
+function cellPos(e){
+  const g=tableGeom();
+  return {x:g.ox+(e.col-0.5)*g.s,y:g.oy+(e.row-0.5)*g.s,s:g.s};
+}
+function atomCenter(){
+  const g=tableGeom();
+  const tableBottom=g.oy+g.s*10;
+  const subtitleTop=H-78-124;
+  return {x:W/2,y:(tableBottom+subtitleTop)/2,
+          maxR:Math.max(34,(subtitleTop-tableBottom)/2-10)};
+}
+function drawBigAtom(e){
+  const a=atomCenter();
+  const x=a.x,y=a.y+Math.sin(time*2.2)*5;
+  const col=colors[e.group]||"#00e5ff";
+  const sh=shellsOf(e.n);
+  const unit=a.maxR/(sh.length+1.7);
+  sh.forEach((count,s)=>{
+    const radius=unit*(s+1.7);
+    ctx.save();ctx.translate(x,y);ctx.rotate(time*0.5*(s%2?-1:1));
+    ctx.strokeStyle=col+"77";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.ellipse(0,0,radius,radius*0.46,0,0,7);ctx.stroke();
+    ctx.fillStyle=col;
+    const shown=Math.min(count,18);
+    for(let k=0;k<shown;k++){
+      const ang=time*(2.6/(s+1))+k/shown*Math.PI*2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang)*radius,Math.sin(ang)*radius*0.46,3.8,0,7);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle="#ffffff";ctx.font="bold 12px Arial";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(shellNames[s]+count,x+radius+13,y);
+  });
+  const g=ctx.createRadialGradient(x,y,4,x,y,32);
+  g.addColorStop(0,"#ffffff");g.addColorStop(0.35,col);
+  g.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(x,y,32,0,7);ctx.fill();
+  ctx.fillStyle="#06121f";
+  ctx.font="bold 19px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(e.sym,x,y-4);
+  ctx.font="bold 11px Arial";
+  ctx.fillText("Z="+e.n,x,y+13);
+  if(playing){
+    const w=Math.min(W-40,320),p=Math.min(1,stageT/DUR);
+    ctx.fillStyle="rgba(255,255,255,.18)";
+    ctx.fillRect(W/2-w/2,a.y+a.maxR+9,w,6);
+    ctx.fillStyle=col;
+    ctx.fillRect(W/2-w/2,a.y+a.maxR+9,w*p,6);
+  }
+}
+function draw(now){
+  requestAnimationFrame(draw);
+  if(now-lastFrame<33)return;
+  lastFrame=now;time+=0.033;
+  document.getElementById("cursor").style.opacity=
+    Math.sin(time*7)>0?1:0;
+  if(playing&&index>=0){
+    stageT+=33;
+    if(stageT>=DUR)show(index+1);
+  }
+  ctx.fillStyle="#02040d";ctx.fillRect(0,0,W,H);
+  for(let i=0;i<70;i++){
+    ctx.globalAlpha=0.2+0.6*Math.abs(Math.sin(time*1.4+i*1.7));
+    ctx.fillStyle=i%3?"#00e5ff":"#ff5ce1";
+    ctx.fillRect((i*173)%W,(i*113)%H,2,2);
+  }
+  ctx.globalAlpha=1;
+  elements.forEach(e=>{
+    const p=cellPos(e),s=p.s;
+    const active=index>=0&&e.n===elements[index].n;
+    const done=index>=0&&e.n<elements[index].n;
+    const col=colors[e.group]||"#00e5ff";
+    ctx.fillStyle=active?col:(done?col+"55":"rgba(10,25,55,.92)");
+    ctx.strokeStyle=active?"#ffffff":col+"88";
+    ctx.lineWidth=active?3:1.2;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(p.x-s/2+1.5,p.y-s/2+1.5,s-3,s-3,5);
+    else ctx.rect(p.x-s/2+1.5,p.y-s/2+1.5,s-3,s-3);
+    ctx.fill();ctx.stroke();
+    if(active){
+      ctx.strokeStyle="rgba(255,255,255,"+(0.5+Math.sin(time*8)*0.4)+")";
+      ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(p.x,p.y,s*0.74+Math.sin(time*8)*3,0,7);ctx.stroke();
+    }
+    ctx.fillStyle=active?"#06121f":"#ffffff";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="bold "+Math.max(9,s*0.42)+"px Arial";
+    ctx.fillText(e.sym,p.x,p.y+2);
+    ctx.font=Math.max(7,s*0.26)+"px Arial";
+    ctx.fillStyle=active?"#06121f":"rgba(255,255,255,.75)";
+    ctx.fillText(e.n,p.x,p.y-s*0.3);
+  });
+  if(index>=0)drawBigAtom(elements[index]);
+  particles.forEach(p=>{
+    ctx.globalAlpha=p.life/34;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+    p.x+=p.vx;p.y+=p.vy;p.vx*=0.95;p.vy*=0.95;p.life--;
+  });
+  ctx.globalAlpha=1;
+  particles=particles.filter(p=>p.life>0);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
